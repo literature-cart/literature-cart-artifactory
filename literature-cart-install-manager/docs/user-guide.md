@@ -196,6 +196,28 @@ Tabela zawiera następujące kolumny:
   - **Otwórz Arkusz** — otwiera arkusz Google w lewym panelu.
   - **Usuń instalację z listy** — otwiera okno deinstalacji.
 
+### Dostęp agentów MCP
+
+Literature Cart może udostępniać wybraną instalację agentom AI przez protokół MCP. Dostęp jest wyłączony domyślnie i włączasz go osobno dla każdego arkusza przełącznikiem w kolumnie **MCP** na liście instalacji.
+
+**Co dzieje się przy włączeniu:**
+
+1. Install Manager sprawdza, czy instalacja ma wersję z mostkiem MCP. Starszą instalację trzeba najpierw zaktualizować; aplikacja zaproponuje **Zaktualizuj i włącz MCP**.
+2. Do projektu Apps Script trafia mostek RPC z losowym sekretem HMAC, a stabilny deployment `/exec` jest tworzony albo aktualizowany.
+3. Na końcu aplikacja wykonuje test health. Dopiero pozytywny test oznacza, że MCP jest gotowe.
+
+**Bezpieczeństwo:**
+
+- Sekret HMAC i tokeny Google pozostają w zaszyfrowanym magazynie Install Managera. Nie są zapisywane w konfiguracji klienta MCP.
+- Lokalny broker nasłuchuje tylko na `127.0.0.1`. Agent MCP uwierzytelnia się osobnym, rotowanym tokenem discovery.
+- Nowe instalacje mają domyślnie tryb tylko do odczytu. Agent może listować metody i wykonywać odczyty, ale mutacje są blokowane jako `installation_readonly`. Nadanie prawa zapisu jest świadomą zmianą konfiguracji MCP i powinno być używane tylko na czas testów.
+- Przycisk rotacji przy kolumnie MCP generuje nowy sekret i aktualizuje deployment. Użyj go, jeśli podejrzewasz ujawnienie starego sekretu albo po testach z zewnętrzną konfiguracją direct.
+- Zakładka aktywności MCP pokazuje metadane wywołań: czas, instalację, metodę, status i rozmiar odpowiedzi. Nie zapisuje argumentów ani wyników rekordów.
+
+Wyłączenie przełącznika **MCP** blokuje nowe wywołania przez broker nawet jeśli agent nadal ma starą konfigurację. Nie usuwa to automatycznie istniejącego deploymentu Apps Script; usunięcie instalacji lub rotacja/aktualizacja zarządzane są osobno.
+
+> **Uwaga:** nie wklejaj do klientów AI sekretów HMAC, tokenów Google, tokenów discovery ani produkcyjnych adresów instalacji. Standardowa konfiguracja klienta MCP korzysta wyłącznie z brokera Install Managera. Tryb direct z ręcznie ustawianymi sekretami jest przeznaczony tylko dla CI i testów E2E.
+
 ### Usuwanie instalacji
 
 Po kliknięciu ikony kosza przy wybranej instalacji pojawia się okno **Danger Zone: Usuwanie instalacji** z dwiema opcjami:
