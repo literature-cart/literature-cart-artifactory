@@ -206,6 +206,17 @@ Literature Cart może udostępniać wybraną instalację agentom AI przez protok
 2. Do projektu Apps Script trafia mostek RPC z losowym sekretem HMAC, a stabilny deployment `/exec` jest tworzony albo aktualizowany.
 3. Na końcu aplikacja wykonuje test health. Dopiero pozytywny test oznacza, że MCP jest gotowe.
 
+**Logi wykonań przez Cloud Logging:**
+
+Agent MCP może czytać wpisy `Logger.log` bez otwierania edytora Apps Script, ale wymaga to jednorazowego przełączenia skryptu na standardowy projekt Google Cloud:
+
+1. W kolumnie **MCP** kliknij ikonę chmury przy wybranej instalacji.
+2. W oknie konfiguracji kliknij **Otwórz ustawienia skryptu**. W ustawieniach Apps Script znajdź sekcję **Google Cloud Platform (GCP)** i przełącz projekt na standardowy projekt GCP. To ograniczenie po stronie Google — Install Manager nie może wykonać samego przełączenia przez API.
+3. Skopiuj **ID projektu GCP** (nie numer projektu) do pola w Install Managerze i zapisz. Aplikacja sprawdzi od razu, czy zapisany token Google może czytać Cloud Logging w tym projekcie.
+4. Po zapisaniu konfiguracji agent może używać narzędzia `lc_execution_logs` z filtrami czasu, severity, nazwy funkcji i stronicowaniem. Odczyt przechodzi przez lokalnego brokera; tokeny Google nie opuszczają Install Managera.
+
+Jeśli projekt jest nowy, pierwsze wpisy pojawią się dopiero po kolejnym wykonaniu funkcji w skrypcie. Pozostawienie pola pustego czyści konfigurację logów.
+
 **Bezpieczeństwo:**
 
 - Sekret HMAC i tokeny Google pozostają w zaszyfrowanym magazynie Install Managera. Nie są zapisywane w konfiguracji klienta MCP.
@@ -216,7 +227,26 @@ Literature Cart może udostępniać wybraną instalację agentom AI przez protok
 
 Wyłączenie przełącznika **MCP** blokuje nowe wywołania przez broker nawet jeśli agent nadal ma starą konfigurację. Nie usuwa to automatycznie istniejącego deploymentu Apps Script; usunięcie instalacji lub rotacja/aktualizacja zarządzane są osobno.
 
+Drugi mały przełącznik w kolumnie MCP kontroluje osobny opt-in `mcpPushEnabled`. Pozwala on narzędziu `lc_push_gas_patch` wypchnąć kontrolowany patch plików `.js`/`.html` przez infrastrukturę clasp. Żądanie musi dodatkowo zawierać dokładne potwierdzenie `PUSH <scriptId>`; po pushu Install Manager weryfikuje zdrowie mostka MCP. Wynik pushu jest zapisywany w osobnym trwałym audycie `mcp-push-audit.jsonl` z digestami SHA-256, bez treści kodu. Zostaw ten przełącznik wyłączony, jeśli agent nie ma modyfikować kodu GAS.
+
 > **Uwaga:** nie wklejaj do klientów AI sekretów HMAC, tokenów Google, tokenów discovery ani produkcyjnych adresów instalacji. Standardowa konfiguracja klienta MCP korzysta wyłącznie z brokera Install Managera. Tryb direct z ręcznie ustawianymi sekretami jest przeznaczony tylko dla CI i testów E2E.
+
+### Wizard scripts.run dla power-userów
+
+Przycisk **scripts.run** przy instalacji otwiera wznawialny wizard konfiguracji transportu API Executable. Jest to konfiguracja zaawansowana i nie jest wymagana dla zwykłego brokera MCP `/exec`. Wizard prowadzi przez kolejne kroki:
+
+1. **Projekt GCP** — Install Manager tworzy albo wybiera projekt przez Cloud Resource Manager i włącza Apps Script API.
+2. **Consent screen** — wizard otwiera właściwe strony Google Auth Platform już w kontekście wybranego projektu. Użytkownik sam konfiguruje branding, audience/Testing, test users i zakresy, a następnie świadomie potwierdza wykonanie kroku.
+3. **Podpięcie projektu GCP** — krok jest potencjalnie nieodwracalny. Aplikacja wymaga potwierdzenia, a jeśli automatyczna obsługa widoku Apps Script napotka CAPTCHA, MFA, zmianę UI Google albo dodatkową zgodę, użyj przycisku **Pokaż okno i dokończę ręcznie / weryfikuj**. Google nie oferuje publicznego API do tego przełączenia.
+4. **OAuth client** — Cloud Console jest otwierane w miejscu tworzenia klasycznego clienta typu Desktop. Wklej Client ID i Client Secret; secret trafia wyłącznie do safeStorage systemu operacyjnego, nie do `installations.json` ani logów.
+5. **Zgoda OAuth** — zgoda zawsze otwiera się w widocznej systemowej przeglądarce. Install Manager nie klika zgód, ostrzeżeń o niezweryfikowanej aplikacji, CAPTCHA ani MFA za użytkownika.
+6. **Deployment scripts.run** — aplikacja dodaje `executionApi` do manifestu, aktualizuje albo tworzy deployment, zachowuje istniejący webapp MCP `/exec` i wykonuje read-only smoke test `Controller.listClassMethods`.
+
+Każdy krok zapisuje checkpoint i wpis audytu w lokalnej konfiguracji instalacji. Możesz zamknąć aplikację albo przerwać wizard w dowolnym kroku; po ponownym otwarciu przycisk **Wykonaj / wznów krok** zacznie od pierwszego niedokończonego kroku na podstawie zweryfikowanych checkpointów. Postęp, błędy i liczba wpisów audytu są widoczne w oknie wizarda.
+
+Po zakończeniu klient MCP w trybie `LITERATURE_CART_MCP_TRANSPORT=script-api` nie potrzebuje access tokena ani deployment ID w zmiennych środowiskowych. Komunikuje się wyłącznie z lokalnym brokerem Install Managera (`/v1/script-api-rpc`), a Install Manager sam odświeża token scripts.run w safeStorage. Wyłączenie przełącznika **MCP** blokuje również ten transport; tryb tylko do odczytu obowiązuje tak samo jak przy webapp `/exec`.
+
+> **Ważne:** podpięcie standardowego projektu GCP pod projekt Apps Script może być nieodwracalne i może unieważnić dotychczasowe autoryzacje użytkowników skryptu. Wykonuj wizard wyłącznie na instalacji, której konsekwencje rozumiesz. Zmienne `LITERATURE_CART_MCP_SCRIPT_API_ACCESS_TOKEN`/`DEPLOYMENT_ID` pozostają wyłącznie diagnostycznym trybem legacy i nie są potrzebne w docelowej konfiguracji.
 
 ### Usuwanie instalacji
 
@@ -374,6 +404,11 @@ Aby całkowicie usunąć aplikację z systemu:
 Aplikacja wykona wybrane operacje, uruchomi deinstalator systemowy (jeśli zaznaczono) i zamknie się. Możesz także odinstalować aplikację przez **Panel sterowania → Programy i funkcje** lub **Ustawienia Windows → Aplikacje**.
 
 ---
+
+
+### Dodatkowe zakresy Google dla MCP
+
+Install Manager może poprosić o ponowne pobranie tokenów clasp na stronie **Ustawienia → Konto Google**. Dzieje się tak, gdy zapisany token powstał przed dodaniem zakresów `script.processes` i `spreadsheets.readonly`. Kliknij ponownie **Pobierz tokeny clasp** i zaakceptuj zgodę Google; token zostanie bezpiecznie zastąpiony. Bez tego `lc_execution_history` zwróci błąd autoryzacji, a `lc_read_sheet_range` może nie mieć dostępu do arkuszy należących do instalacji.
 
 ## Rozwiązywanie problemów
 
