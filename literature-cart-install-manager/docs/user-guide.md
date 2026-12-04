@@ -235,7 +235,7 @@ Drugi mały przełącznik w kolumnie MCP kontroluje osobny opt-in `mcpPushEnable
 
 Przycisk **scripts.run** przy instalacji otwiera wznawialny wizard konfiguracji transportu API Executable. Jest to konfiguracja zaawansowana i nie jest wymagana dla zwykłego brokera MCP `/exec`. Wizard prowadzi przez kolejne kroki:
 
-1. **Projekt GCP** — Install Manager tworzy albo wybiera projekt przez Cloud Resource Manager i włącza Apps Script API.
+1. **Projekt GCP** — Install Manager tworzy albo wybiera projekt przez Cloud Resource Manager i włącza wymagane API Google: Apps Script API oraz API odpowiadające advanced services aplikacji (Calendar, Drive, Gmail i Sheets).
 2. **Consent screen** — wizard otwiera właściwe strony Google Auth Platform już w kontekście wybranego projektu. Użytkownik sam konfiguruje branding, audience/Testing, test users i zakresy, a następnie świadomie potwierdza wykonanie kroku.
 3. **Podpięcie projektu GCP** — krok jest potencjalnie nieodwracalny. Aplikacja wymaga potwierdzenia, a jeśli automatyczna obsługa widoku Apps Script napotka CAPTCHA, MFA, zmianę UI Google albo dodatkową zgodę, użyj przycisku **Pokaż okno i dokończę ręcznie / weryfikuj**. Google nie oferuje publicznego API do tego przełączenia.
 4. **OAuth client** — Cloud Console jest otwierane w miejscu tworzenia klasycznego clienta typu Desktop. Wklej Client ID i Client Secret; secret trafia wyłącznie do safeStorage systemu operacyjnego, nie do `installations.json` ani logów.
