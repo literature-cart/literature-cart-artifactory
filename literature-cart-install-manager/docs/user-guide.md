@@ -408,7 +408,7 @@ Aplikacja wykona wybrane operacje, uruchomi deinstalator systemowy (jeśli zazna
 
 ### Dodatkowe zakresy Google dla MCP
 
-Install Manager może poprosić o ponowne pobranie tokenów clasp na stronie **Ustawienia → Konto Google**. Dzieje się tak, gdy zapisany token powstał przed dodaniem zakresów `script.processes` i `spreadsheets.readonly`. Kliknij ponownie **Pobierz tokeny clasp** i zaakceptuj zgodę Google; token zostanie bezpiecznie zastąpiony. Bez tego `lc_execution_history` zwróci błąd autoryzacji, a `lc_read_sheet_range` może nie mieć dostępu do arkuszy należących do instalacji.
+Historia wykonań (`lc_execution_history`) wymaga zakresu `script.processes`. Google nie nadaje tego zakresu wbudowanemu klientowi OAuth clasp, dlatego ponowne pobranie tokenów clasp go nie doda. Aby odblokować historię wykonań, skonfiguruj własny projekt Google Cloud i własny klient OAuth w Ustawieniach. Odczyt arkuszy (`lc_read_sheet_range`) nie wymaga `spreadsheets.readonly` — wystarczy obecny zakres dostępu do plików Drive.
 
 ## Rozwiązywanie problemów
 
