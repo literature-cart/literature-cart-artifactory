@@ -408,7 +408,17 @@ Aplikacja wykona wybrane operacje, uruchomi deinstalator systemowy (jeśli zazna
 
 ### Dodatkowe zakresy Google dla MCP
 
-Historia wykonań (`lc_execution_history`) wymaga zakresu `script.processes`. Google nie nadaje tego zakresu wbudowanemu klientowi OAuth clasp, dlatego ponowne pobranie tokenów clasp go nie doda. Aby odblokować historię wykonań, skonfiguruj własny projekt Google Cloud i własny klient OAuth w Ustawieniach. Odczyt arkuszy (`lc_read_sheet_range`) nie wymaga `spreadsheets.readonly` — wystarczy obecny zakres dostępu do plików Drive.
+Historia wykonań (`lc_execution_history`), odczyt arkuszy (`lc_read_sheet_range`) i logi (`lc_execution_logs`) mogą korzystać z własnego klienta OAuth brokera. Google nie nadaje zakresów `script.processes`, `spreadsheets.readonly` ani `logging.read` wbudowanemu klientowi clasp, dlatego ponowne pobranie tokenów clasp ich nie doda.
+
+Aby skonfigurować własnego klienta:
+
+1. W Cloud Console utwórz projekt i włącz Apps Script API, Sheets API oraz Cloud Logging API.
+2. Skonfiguruj ekran zgody OAuth i dodaj zakresy `script.processes`, `spreadsheets.readonly` oraz `logging.read`.
+3. Utwórz OAuth client typu **Desktop app** i skopiuj Client ID oraz Client Secret.
+4. W Install Managerze otwórz **Konfiguracja MCP** dla instalacji i kliknij **Klient OAuth brokera**.
+5. Wklej Client ID i Client Secret, kliknij **Zapisz klienta**, a potem **Uruchom zgodę OAuth**. Zgoda otwiera się w lewym panelu przeglądarki.
+
+Client Secret i refresh token trafiają wyłącznie do bezpiecznego magazynu systemu (safeStorage). Broker używa tego klienta, gdy jest skonfigurowany, a gdy go brak — wraca do tokena clasp. Klient OAuth brokera jest osobny od klienta scripts.run w kreatorze, więc możesz użyć tego samego projektu, ale z osobną konfiguracją.
 
 ## Rozwiązywanie problemów
 
